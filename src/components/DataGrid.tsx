@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
 interface DataGridProps {
   data: Record<string, unknown>[];
@@ -40,24 +42,24 @@ const DataGrid = ({ data, columns }: DataGridProps) => {
 
   const sortedData = useMemo(() => {
     if (!sortColumn || !sortDirection) return data;
-    
+
     return [...data].sort((a, b) => {
       const aVal = a[sortColumn];
       const bVal = b[sortColumn];
-      
+
       if (aVal === null || aVal === undefined) return 1;
       if (bVal === null || bVal === undefined) return -1;
-      
+
       const aNum = Number(aVal);
       const bNum = Number(bVal);
-      
+
       if (!isNaN(aNum) && !isNaN(bNum)) {
         return sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
       }
-      
+
       const aStr = String(aVal).toLowerCase();
       const bStr = String(bVal).toLowerCase();
-      
+
       if (sortDirection === 'asc') {
         return aStr.localeCompare(bStr);
       } else {
@@ -75,55 +77,47 @@ const DataGrid = ({ data, columns }: DataGridProps) => {
 
   const getSortIcon = (column: string) => {
     if (sortColumn !== column) {
-      return <ArrowUpDown className="h-3 w-3 opacity-50" />;
+      return <ArrowUpDown className="h-3 w-3 opacity-30 hover:opacity-100 transition-opacity" />;
     }
     if (sortDirection === 'asc') {
-      return <ArrowUp className="h-3 w-3" />;
+      return <ArrowUp className="h-3 w-3 text-primary" />;
     }
-    return <ArrowDown className="h-3 w-3" />;
+    return <ArrowDown className="h-3 w-3 text-primary" />;
   };
 
   if (data.length === 0) {
     return (
-      <div className="panel-enterprise flex-1">
-        <div className="panel-header flex items-center gap-2">
-          <Database className="h-4 w-4" />
-          Data Grid
-        </div>
-        <div className="p-8 text-center text-muted-foreground">
-          <Database className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">No data to display</p>
-          <p className="text-xs mt-1">Upload an Excel file to view data here</p>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-12">
+        <Database className="h-12 w-12 opacity-20 mb-4" />
+        <p>No data available to display</p>
       </div>
     );
   }
 
   return (
-    <div className="panel-enterprise flex-1 flex flex-col min-h-0">
-      <div className="panel-header flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Database className="h-4 w-4" />
-          Data Grid
-        </div>
-        <span className="text-xs font-normal normal-case tracking-normal">
-          {sortedData.length} record{sortedData.length !== 1 ? 's' : ''}
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-zinc-100 rounded-t-xl">
+        <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+          Result Set
+        </span>
+        <span className="text-xs bg-zinc-100 px-3 py-1 rounded-full border border-zinc-200 text-zinc-700 font-medium font-mono">
+          {sortedData.length} records
         </span>
       </div>
-      
-      <ScrollArea className="flex-1">
-        <div className="min-w-max">
-          <Table>
-            <TableHeader>
-              <TableRow className="data-grid-header border-b-0 hover:bg-transparent">
+
+      <ScrollArea className="flex-1 w-full bg-white rounded-b-xl border border-t-0 border-zinc-200">
+        <div className="min-w-max align-middle inline-block w-full">
+          <Table className="w-full">
+            <TableHeader className="bg-primary sticky top-0 z-10">
+              <TableRow className="hover:bg-transparent border-none">
                 {columns.map(col => (
                   <TableHead
                     key={col}
-                    className="bg-table-header text-table-header-foreground font-medium text-xs uppercase tracking-wide cursor-pointer select-none whitespace-nowrap"
+                    className="h-11 text-xs font-bold uppercase tracking-wider text-white select-none cursor-pointer hover:bg-white/20 transition-colors border-none px-4 first:rounded-tl-none last:rounded-tr-none"
                     onClick={() => handleSort(col)}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate max-w-[200px]" title={col}>{col}</span>
+                    <div className="flex items-center gap-2">
+                      {col}
                       {getSortIcon(col)}
                     </div>
                   </TableHead>
@@ -134,15 +128,17 @@ const DataGrid = ({ data, columns }: DataGridProps) => {
               {paginatedData.map((row, idx) => (
                 <TableRow
                   key={idx}
-                  className={`data-grid-row border-table-border ${idx % 2 === 0 ? '' : 'bg-table-row-alt'}`}
+                  className="bg-white border-b border-zinc-100 hover:bg-orange-50 transition-colors group"
                 >
-                  {columns.map(col => (
+                  {columns.map((col) => (
                     <TableCell
                       key={col}
-                      className="text-sm py-2 whitespace-nowrap max-w-[300px] truncate"
+                      className="py-3 px-4 text-sm text-zinc-700 group-hover:text-zinc-900 truncate max-w-[250px] border-none"
                       title={String(row[col] ?? '')}
                     >
-                      {row[col] !== null && row[col] !== undefined ? String(row[col]) : '—'}
+                      {row[col] !== null && row[col] !== undefined ? String(row[col]) : (
+                        <span className="text-zinc-300 italic">NULL</span>
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -150,35 +146,33 @@ const DataGrid = ({ data, columns }: DataGridProps) => {
             </TableBody>
           </Table>
         </div>
-        <ScrollBar orientation="horizontal" />
+        <ScrollBar orientation="horizontal" className="h-3" />
+        <ScrollBar orientation="vertical" className="w-3" />
       </ScrollArea>
 
       {totalPages > 1 && (
-        <div className="border-t border-border p-3 flex items-center justify-between bg-secondary/30">
-          <span className="text-xs text-muted-foreground">
-            Showing {page * pageSize + 1} - {Math.min((page + 1) * pageSize, sortedData.length)} of {sortedData.length}
+        <div className="border-t border-slate-100 p-2 flex items-center justify-between bg-slate-50/50 backdrop-blur-sm">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="h-8 w-24 rounded-lg hover:bg-white hover:shadow-sm"
+          >
+            Previous
+          </Button>
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            Page {page + 1} of {totalPages}
           </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(p => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Previous
-            </Button>
-            <span className="text-sm tabular-nums">
-              Page {page + 1} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-              disabled={page >= totalPages - 1}
-            >
-              Next
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+            disabled={page >= totalPages - 1}
+            className="h-8 w-24 rounded-lg hover:bg-white hover:shadow-sm"
+          >
+            Next
+          </Button>
         </div>
       )}
     </div>
